@@ -8,235 +8,56 @@
       http-equiv="Content-Security-Policy"
       content="base-uri 'none'; object-src 'none'; form-action 'none'; script-src-attr 'none'"
     />
-    <meta name="theme-color" content="#171715" />
-    <title>Folio — Pedidos & entregas</title>
+    <meta name="theme-color" content="#ff5c22" />
+    <title>Folio, pedidos y entregas parciales</title>
     <meta
       name="description"
       content="Un escritorio para seguir pedidos y registrar entregas parciales. Probá Folio con datos ficticios, sin crear una cuenta. Proyecto de Ariel López."
     />
     <link rel="icon" href="assets/brand-mark.svg" type="image/svg+xml" />
-    <link rel="preload" href="assets/source-sans-3.ttf" as="font" type="font/ttf" crossorigin />
-    <link rel="stylesheet" href="style.css?v=20261102-photo-1" />
-    <link rel="stylesheet" href="tutorial.css?v=20261102-photo-1" />
-    <script type="module" src="src/app.js?v=20261102-photo-1"></script>
-    <script type="module" src="src/tutorial.js?v=20261102-photo-1"></script>
-    <link rel="stylesheet" href="video.css?v=20261102-photo-1" />
-    <link rel="stylesheet" href="interface.css?v=20261102-photo-1" />
-    <link rel="stylesheet" href="cover.css?v=20261102-photo-1" />
+    <link rel="preload" href="assets/poppins-500.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="folio.css" />
+    <link rel="stylesheet" href="tutorial.css" />
+    <script type="module" src="src/app.js"></script>
+    <script type="module" src="src/tutorial.js"></script>
   </head>
   <body>
     <a class="skip" href="#main">Saltar al contenido</a>
-    <aside class="sidebar">
-      <a class="logo" href="./" aria-label="Folio, inicio"
-        ><span class="desk-mark" aria-hidden="true"
-          ><img src="assets/brand-mark.svg" width="34" height="34" alt="" /></span
-        ><span>folio</span></a
-      >
-      <p class="sidebar-label">ESPACIO DE TRABAJO</p>
-      <a class="nav active" href="#main" aria-current="page"
-        ><svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
-          <rect x="2" y="3" width="16" height="14" rx="2" stroke="currentColor" />
-          <path d="M2 8H18M8 8V17" stroke="currentColor" /></svg
-        ><span>Pedidos & entregas</span><i>28</i></a
-      >
-      <section class="metrics" aria-label="Resumen de pedidos">
-        <article>
-          <p>Valor de pedidos activos</p>
-          <div
-            class="metric-value"
-            tabindex="0"
-            role="region"
-            aria-label="Valor de pedidos activos, importe desplazable horizontalmente"
-          >
-            <strong id="metric-booked">—</strong>
-          </div>
-          <small>Cancelados excluidos</small>
-        </article>
-        <article>
-          <p>Por entregar</p>
-          <div
-            class="metric-value"
-            tabindex="0"
-            role="region"
-            aria-label="Valor pendiente de entregar, importe desplazable horizontalmente"
-          >
-            <strong id="metric-pending">—</strong>
-          </div>
-          <small>Valor de unidades pendientes</small>
-        </article>
-        <article>
-          <p>Pedidos activos</p>
-          <strong id="metric-count">—</strong><small>Dentro de la selección</small>
-        </article>
-        <button id="overdue-button" class="metric-alert" aria-pressed="false">
-          <p>
-            Fuera de compromiso
-            <span
-              ><svg
-                class="icon"
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-                focusable="false"
-              >
-                <use href="assets/icons.svg#arrow-up-right"></use></svg
-            ></span>
-          </p>
-          <strong id="metric-overdue">—</strong><small>Ver pendientes vencidos</small>
-        </button>
-      </section>
-      <div class="project-attribution">
-        <strong>Un proyecto de Ariel López.</strong>Seguimiento de pedidos, de la planilla a la
-        entrega.
+    <div class="desk">
+    <header class="top">
+      <a class="logo" href="./">Folio</a>
+      <p>Pedidos que se entregan de a partes</p>
+      <button id="guide-open" type="button">Cómo funciona</button>
+      <button id="sound" type="button">Sonido</button>
+      <button class="button secondary" id="import-button">Importar</button>
+      <button class="button primary" id="export-button">Exportar</button>
+      <input type="file" id="file" accept=".csv,text/csv" hidden />
+    </header>
+    <section class="owed" aria-label="Resumen de pedidos">
+      <div class="owed-figure">
+        <h1>Te falta entregar</h1>
+        <strong id="metric-pending">—</strong>
       </div>
-      <div class="side-bottom">
-        <span class="demo-dot"></span>
-        <p>Espacio de demostración<br /><small>Empresas y operaciones ficticias</small></p>
-        <a href="https://github.com/EnriqueArielLopez/folio-orders" target="_blank" rel="noopener"
-          >Guía de uso y código
-          <svg
-            class="icon"
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-            focusable="false"
-          >
-            <use href="assets/icons.svg#arrow-up-right"></use></svg
-        ></a>
+      <div class="owed-side">
+        <p><b id="delivery-percent">—</b> de los <span id="metric-booked">—</span> ya se entregó</p>
+        <button id="overdue-button" aria-pressed="false"><span><b id="metric-overdue">—</b> pedidos atrasados de <b id="metric-count">—</b></span></button>
+        <p id="delivery-description" hidden></p>
       </div>
-    </aside>
-    <div class="workspace">
-      <header class="topbar">
-        <a
-          class="portfolio-return"
-          href="https://ariel-lopez-portfolio.chalkycove20.chatgpt.site/#proyecto-folio"
-          ><svg
-            class="icon"
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-            focusable="false"
-          >
-            <use href="assets/icons.svg#arrow-left"></use>
-          </svg>
-          Portfolio</a
-        >
-        <div>
-          <span class="demo-badge">DEMO · DATOS FICTICIOS</span
-          ><a
-            href="https://github.com/EnriqueArielLopez"
-            target="_blank"
-            rel="noopener"
-            class="avatar"
-            aria-label="GitHub de Ariel López"
-            >AL</a
-          >
-        </div>
-      </header>
-      <main id="main">
-        <section class="dispatch-cover" aria-labelledby="dispatch-title">
-          <img
-            src="assets/dispatch-1600.webp"
-            srcset="assets/dispatch-800.webp 800w, assets/dispatch-1600.webp 1600w"
-            sizes="(max-width: 680px) 100vw, 60vw"
-            width="1600"
-            height="1067"
-            alt=""
-            decoding="async"
-          />
-          <div class="dispatch-intro">
-            <p class="dispatch-label">FOLIO / PEDIDOS Y ENTREGAS</p>
-            <h1 id="dispatch-title">Cada pedido,<br /><em>hasta la entrega.</em></h1>
-            <p>Lo que salió, lo que falta y lo que quedó pendiente. Todo en tu tablero.</p>
-            <a href="#orders-title" class="dispatch-enter"
-              >Ir a los pedidos <span aria-hidden="true">↓</span></a
-            >
-          </div>
-          <span class="dispatch-caption">Una demo para probar con datos de ejemplo.</span>
-        </section>
-        <div class="page-head">
-          <div>
-            <p class="overline">FOLIO / SEGUIMIENTO DE PEDIDOS</p>
-            <h2>Tu tablero de pedidos</h2>
-            <p class="subtitle">Consultá lo pendiente y registrá cada entrega parcial.</p>
-          </div>
-          <div class="page-actions">
-            <button class="button secondary" id="import-button">
-              <svg
-                class="icon"
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-                focusable="false"
-              >
-                <use href="assets/icons.svg#arrow-up"></use>
-              </svg>
-              Importar CSV</button
-            ><button class="button primary" id="export-button">
-              <svg
-                class="icon"
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-                focusable="false"
-              >
-                <use href="assets/icons.svg#arrow-down"></use>
-              </svg>
-              Exportar vista</button
-            ><input type="file" id="file" accept=".csv,text/csv" hidden />
-          </div>
-        </div>
-        <section class="app-explainer" aria-label="Para qué sirve Folio">
-          <div>
-            <p>
-              <strong>Una vista para seguir cada pedido.</strong>
-            </p>
-            <p>
-              Importá pedidos desde CSV, actualizá las cantidades entregadas y exportá la selección.
-            </p>
-          </div>
-          <button id="guide-open" class="guide-launch">
-            <span class="guide-launch-icon" aria-hidden="true"
-              ><svg
-                class="icon"
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-                focusable="false"
-              >
-                <use href="assets/icons.svg#play"></use></svg></span
-            ><span
-              >Ver cómo funciona<small>Guía visual · 6 pasos · Sin cambiar tus datos</small></span
-            >
-          </button>
-        </section>
-        <div class="context-bar">
-          <span><i></i> Datos de ejemplo · ARS · Sin IVA</span
-          ><span>Corte de análisis: <strong>22 oct 2026</strong></span>
-        </div>
-
-        <section class="orders-panel" aria-labelledby="orders-title">
+      <div id="slices" class="slices" aria-hidden="true"></div>
+      <p id="slice-note" class="slice-note" aria-hidden="true"></p>
+      <div class="progress-track" hidden><div id="delivery-bar"></div></div>
+    </section>
+    <main id="main">
+      <section class="orders-panel" aria-labelledby="orders-title">
           <div class="orders-heading">
-            <div>
-              <h2 id="orders-title" tabindex="-1">
-                <span class="panel-number" aria-hidden="true">03</span>Pedidos
-                <span id="result-count"></span>
-              </h2>
-              <p class="section-hint">Abrí el detalle de un pedido para registrar su entrega.</p>
+            <h2 id="orders-title" tabindex="-1">Pedidos <span id="result-count"></span></h2>
+            <div class="page-actions">
             </div>
-            <button id="reset-button" class="quiet">Restaurar ejemplo</button>
           </div>
           <form id="filters" class="filters">
             <label class="search"
-              >Pedido o cliente <kbd aria-hidden="true">/</kbd
-              ><input id="search" type="search" placeholder="Nombre o número de pedido…" /></label
-            ><label
+              ><span class="sr-only">Buscar pedido o cliente</span><input id="search" type="search" placeholder="Pedido o cliente" /></label
+            ><label class="only-tabs"
               >Estado<select id="status" aria-label="Estado">
                 <option value="">Todos los estados</option>
                 <option>Pendiente</option>
@@ -254,8 +75,8 @@
           </form>
           <p id="filter-error" class="error" role="alert" hidden></p>
           <div id="active-filter" hidden>
-            <span>Solo compromisos vencidos</span
-            ><button id="remove-overdue" aria-label="Quitar filtro de vencidos">×</button>
+            <span>Solo los atrasados</span
+            ><button id="remove-overdue" aria-label="Ver todos, no solo los atrasados">×</button>
           </div>
           <div
             class="table-wrap"
@@ -266,50 +87,18 @@
             <table>
               <thead>
                 <tr>
-                  <th scope="col">
-                    <button id="sort-order">
-                      Pedido
-                      <span
-                        ><svg
-                          class="icon"
-                          width="18"
-                          height="18"
-                          viewBox="0 0 24 24"
-                          aria-hidden="true"
-                          focusable="false"
-                        >
-                          <use href="assets/icons.svg#arrow-down"></use></svg
-                      ></span>
-                    </button>
-                  </th>
-                  <th scope="col">Cliente / región</th>
-                  <th scope="col">Compromiso</th>
-                  <th scope="col" class="numeric">
-                    <button id="sort-value">
-                      Valor neto
-                      <svg
-                        class="icon"
-                        width="18"
-                        height="18"
-                        viewBox="0 0 24 24"
-                        aria-hidden="true"
-                        focusable="false"
-                      >
-                        <use href="assets/icons.svg#sort"></use>
-                      </svg>
-                    </button>
-                  </th>
-                  <th scope="col">Entrega</th>
-                  <th scope="col">Estado</th>
-                  <th scope="col"><span class="sr-only">Detalle</span></th>
+                  <th scope="col"><button id="sort-order">Pedido</button></th>
+                  <th scope="col">Entregado</th>
+                  <th scope="col">Para el</th>
+                  <th scope="col" class="numeric"><button id="sort-value">Total</button></th>
                 </tr>
               </thead>
               <tbody id="orders-body"></tbody>
             </table>
           </div>
           <div id="empty" class="empty" hidden>
-            <strong>Ningún pedido coincide.</strong>
-            <p>Probá ampliar las fechas o quitar un filtro.</p>
+            <strong>No hay pedidos con esos filtros.</strong>
+            <p>Probá con otras fechas o sacá algún filtro.</p>
             <button id="empty-reset" class="button secondary" type="button">Limpiar filtros</button>
           </div>
           <div class="pagination">
@@ -341,16 +130,9 @@
             </div>
           </div>
         </section>
-        <section class="insights" aria-label="Evolución y avance">
-          <article class="chart-panel">
-            <div class="panel-heading">
-              <div>
-                <h2><span class="panel-number" aria-hidden="true">01</span>Ritmo de pedidos</h2>
-                <p>Valor neto por semana de alta</p>
-              </div>
-              <span>ARS</span>
-            </div>
-            <div
+        <section class="chart-panel" aria-label="Ritmo de pedidos">
+          <div class="panel-heading"><h2>Cuánto te pidieron</h2><p></p></div>
+          <div
               class="chart-scroll"
               tabindex="0"
               role="region"
@@ -363,43 +145,14 @@
                 aria-label="Valor de pedidos por semana"
               ></div>
             </div>
-            <p class="chart-note">Importes de pedidos. No representan facturación ni cobros.</p>
-          </article>
-          <article class="delivery-panel">
-            <div class="panel-heading">
-              <div>
-                <h2><span class="panel-number" aria-hidden="true">02</span>Avance de entrega</h2>
-                <p>Sobre el valor de pedidos activos</p>
-              </div>
-              <svg class="route-icon" aria-hidden="true" viewBox="0 0 28 28" fill="none">
-                <path d="M4 21H12V7H23M18 2L23 7L18 12" stroke="currentColor" stroke-width="1.5" />
-                <circle cx="4" cy="21" r="2.5" fill="#22674f" />
-              </svg>
-            </div>
-            <div class="delivery-number">
-              <strong id="delivery-percent">—</strong><span>del valor entregado</span>
-            </div>
-            <div class="progress-track"><div id="delivery-bar"></div></div>
-            <div class="delivery-legend">
-              <span><i></i>Entregado</span><span><i></i>Pendiente</span>
-            </div>
-            <p id="delivery-description"></p>
-          </article>
-        </section>
-        <footer>
-          <p>Los archivos se procesan en este navegador.<br />No se envían a un servidor.</p>
-          <a href="examples/pedidos.csv" download
-            >Descargar plantilla CSV
-            <svg
-              class="icon"
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-              focusable="false"
-            >
-              <use href="assets/icons.svg#arrow-down-left"></use></svg
-          ></a>
+      </section>
+        <footer class="foot">
+          <div class="context-bar"><span>Datos de ejemplo</span></div>
+          <p>Tus archivos no salen de este navegador. Las empresas son inventadas y los atrasos se calculan al 22 de octubre de 2026.</p>
+          <a href="examples/pedidos.csv" download>Descargar planilla de ejemplo</a>
+          <button id="reset-button" class="quiet">Volver al ejemplo</button>
+          <a href="https://github.com/EnriqueArielLopez/folio-orders">Código</a>
+          <a class="portfolio-return" href="https://enriqueariellopez.github.io/#proyectos">Ariel López</a>
         </footer>
 
         <details class="video-demo" data-video-demo>
@@ -445,7 +198,7 @@
     >
       <div class="guide-dialog-head">
         <div>
-          <p>FOLIO / GUÍA VISUAL</p>
+          
           <h2 id="guide-title" tabindex="-1">Cómo funciona Folio.</h2>
           <p id="guide-description">
             Un ejemplo ficticio, paso a paso. Tus pedidos quedan como están.
@@ -458,7 +211,7 @@
       <div class="guide-body">
         <figure class="guide-screen">
           <div class="guide-window-bar">
-            <span aria-hidden="true">● ● ●</span><span>SIMULACIÓN / PEDIDO DE EJEMPLO</span>
+            <span aria-hidden="true"></span><span>Pedido de ejemplo</span>
           </div>
           <div
             id="guide-stage"
@@ -471,7 +224,7 @@
           </figcaption>
         </figure>
         <section class="guide-script" aria-labelledby="guide-scene-title">
-          <p id="guide-step-count">PASO 1 DE 6</p>
+          <p id="guide-step-count">Paso 1 de 6</p>
           <h3 id="guide-scene-title"></h3>
           <p id="guide-scene-copy"></p>
           <p id="guide-scene-action"></p>
@@ -541,7 +294,7 @@
     </dialog>
     <dialog id="detail" aria-labelledby="detail-title">
       <div class="dialog-header">
-        <p>FICHA DE PEDIDO</p>
+        <p>Pedido</p>
         <button id="close-detail" aria-label="Cerrar detalle">×</button>
       </div>
       <div id="detail-content"></div>

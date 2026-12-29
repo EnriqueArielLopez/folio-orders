@@ -8,7 +8,7 @@ Seguimiento de pedidos y entregas parciales. Cargás un CSV, buscás un pedido, 
 
 ## Uso
 
-La demo incluye 28 pedidos ficticios. El resumen muestra los pedidos seleccionados; el tablero los agrupa por estado, con columnas de color y fechas vencidas destacadas. También podés cambiar a una lista y combinar filtros por cliente, región, fecha o estado. La tecla `/` lleva a la búsqueda.
+La demo incluye 28 pedidos ficticios. El resumen muestra los pedidos seleccionados; el tablero los separa por estado, muestra cuánto se entregó de cada uno y destaca los atrasados. También podés cambiar a una lista y combinar filtros por cliente, región, fecha o estado. La tecla `/` lleva a la búsqueda.
 
 Al abrir un pedido, indicá la **cantidad acumulada entregada** de cada material. Si había 12 unidades entregadas y hoy entregaste 6 más, registrá 18. No se admiten sobreentregas. Podés cancelar un pedido y volver a activarlo.
 
@@ -54,7 +54,7 @@ Abrí `http://127.0.0.1:4181`. No requiere instalar paquetes ni compilar. Los m�
 
 ## Código y pruebas
 
-HTML, CSS y módulos JavaScript. Source Sans 3 para los controles y Newsreader para la portada y la marca. Fuentes y licencias SIL OFL en `assets/`. La fotografía de la portada se sirve en dos tamaños; origen y licencia en [assets/PHOTOS.md](assets/PHOTOS.md). En móvil y tablet, el resumen pasa debajo del encabezado del tablero.
+HTML, CSS y módulos JavaScript. Lo primero que se ve es el importe que falta entregar y un bloque por pedido: el ancho es su valor y el color, su estado. En el tablero cada pedido es un remito que se va llenando de color a medida que se entrega. Tipografía Poppins (licencia SIL OFL en `assets/poppins-OFL.txt`). Los sonidos se generan con Web Audio y se apagan desde la interfaz.
 
 | Ruta                             | Función                                         |
 | -------------------------------- | ----------------------------------------------- |
@@ -63,7 +63,7 @@ HTML, CSS y módulos JavaScript. Source Sans 3 para los controles y Newsreader p
 | `src/order-board.js`             | Tablero y cambio de vista                       |
 | `src/app.js`                     | Filtros, ficha y sesión local                   |
 | `src/tutorial.js`                | Guía con datos independientes                   |
-| `style.css`, `interface.css`     | Base y presentación de la aplicación            |
+| `folio.css`                      | Presentación de la aplicación                   |
 | `sql/`, `scripts/analyze_sql.py` | Comprobación independiente con SQLite           |
 | `tests/`                         | Reglas, CSV y comparación JavaScript/SQLite     |
 
