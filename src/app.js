@@ -1,5 +1,5 @@
 import { enhanceDeliveryControls } from './delivery-controls.js';
-import { createOrderBoard } from './order-board.js?v=20261102-life-1';
+import { createOrderBoard } from './order-board.js';
 import { icon } from './icons.js';
 import { initVideoDemos } from './video.js';
 import {
@@ -14,10 +14,12 @@ import {
   setDelivery,
 } from './domain.js';
 import { sampleOrders } from './sample.js';
-import { initWorkspace } from './workspace.js?v=20261102-photo-1';
+import { play, setupSound } from './sound.js';
+import { initWorkspace } from './workspace.js';
 initWorkspace();
 initVideoDemos();
 const $ = (selector) => document.querySelector(selector);
+setupSound($('#sound'));
 const escape = (value) =>
   String(value).replace(
     /[&<>"']/g,
@@ -44,7 +46,7 @@ let orders = sampleOrders(),
   sort = 'id-desc',
   overdueOnly = false,
   selectedId;
-const PAGE_SIZE = 8,
+const PAGE_SIZE = 9,
   STORAGE_KEY = 'folio-orders-v1';
 try {
   const saved = localStorage.getItem(STORAGE_KEY);
@@ -128,13 +130,13 @@ function renderChart(list) {
       : date(value);
   const max = Math.max(1, ...entries.map(([, value]) => value));
   $('.chart-panel .panel-heading p').textContent = monthly
-    ? 'Valor neto por mes de alta'
-    : 'Valor neto por semana de alta';
+    ? 'Por mes'
+    : 'Por semana';
   $('#chart').innerHTML = entries.length
     ? entries
         .map(
           ([key, value], index) =>
-            `<div class="bar-group" title="${escape(label(key))}: ${escape(money(value))}"><span class="bar-value">${compact(value)}</span><div class="bar" style="height:${Math.max(0, (value / max) * 95)}px"></div><span class="bar-label">${entries.length > 9 && index % 2 ? '' : escape(label(key))}</span></div>`,
+            `<div class="bar-group" title="${escape(label(key))}: ${escape(money(value))}"><span class="bar-value">${compact(value)}</span><div class="bar" style="height:${Math.max(0, (value / max) * 100)}%"></div><span class="bar-label">${entries.length > 9 && index % 2 ? '' : escape(label(key))}</span></div>`,
         )
         .join('')
     : '<p class="subtitle">Sin pedidos activos para graficar.</p>';
@@ -146,9 +148,40 @@ function renderChart(list) {
   );
 }
 const renderBoard = createOrderBoard(openDetail);
+// Una franja por pedido: el ancho es su valor y lo oscuro, lo que ya salió. La tabla repite todo para teclado y lector.
+function renderSlices(list) {
+  const active = list.filter((order) => !order.cancelled).sort((a, b) => a.due.localeCompare(b.due));
+  const box = $('#slices');
+  const old = new Map([...box.children].map((el) => [el.dataset.order, el]));
+  box.replaceChildren(
+    ...active.map((order) => {
+      const value = amounts(order);
+      const el = old.get(order.id) || document.createElement('span');
+      if (!el.firstChild) el.append(document.createElement('i'));
+      el.dataset.order = order.id;
+      el.className = status(order).toLowerCase() + (overdue(order) ? ' is-late' : '');
+      el.style.flexGrow = value.total || 1;
+      el.firstChild.style.height = `${value.total ? (value.delivered / value.total) * 100 : 0}%`;
+      return el;
+    }),
+  );
+  sliceNote();
+}
+function sliceNote(id) {
+  const order = orders.find((item) => item.id === id);
+  $('#slice-note').textContent = order
+    ? `${order.customer}, ${order.id}: ${amounts(order).pending ? `faltan ${money(amounts(order).pending)}` : 'entregado'}${overdue(order) ? ', atrasado' : ''}`
+    : 'Cada bloque es un pedido: cuanto más ancho, más plata. El punto rojo marca los atrasados.';
+}
+$('#slices').addEventListener('pointerover', (event) => sliceNote(event.target.closest('[data-order]')?.dataset.order));
+$('#slices').addEventListener('pointerleave', () => sliceNote());
+$('#slices').addEventListener('click', (event) => {
+  const slice = event.target.closest('[data-order]');
+  if (slice) openDetail(slice.dataset.order);
+});
 function render() {
   $('.context-bar>span:first-child').innerHTML =
-    '<i></i> ' + escape(sourceLabel) + ' · ARS · Sin IVA';
+    escape(sourceLabel) + ', en pesos y sin IVA';
   const invalidDates = $('#from').value && $('#to').value && $('#from').value > $('#to').value;
   $('#filter-error').hidden = !invalidDates;
   $('#filter-error').textContent = 'La fecha inicial debe ser anterior o igual a la final.';
@@ -176,8 +209,8 @@ function render() {
   $('#delivery-bar').style.width = pct + '%';
   $('#delivery-description').textContent =
     `${money(totals.booked - totals.pending)} entregados de ${money(totals.booked)} en pedidos activos.`;
+  renderSlices(list);
   renderChart(list);
-  $('.nav i').textContent = orders.length;
   $('#result-count').textContent = list.length;
   const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
   page = Math.min(page, pages);
@@ -186,8 +219,11 @@ function render() {
     .map((order) => {
       const value = amounts(order),
         state = status(order),
-        progress = value.total ? Math.round((value.delivered / value.total) * 100) : 0;
-      return `<tr><td><strong>${escape(order.id)}</strong><small>${escape(date(order.date))}</small></td><td><strong>${escape(order.customer)}</strong><small>${escape(order.region)}</small></td><td><span class="${overdue(order) ? 'late' : ''}">${escape(date(order.due))}</span>${overdue(order) ? '<small class="late">Compromiso vencido</small>' : ''}</td><td class="numeric">${escape(money(value.total))}</td><td>${progress}%<div class="mini-progress"><i style="width:${progress}%"></i></div></td><td><span class="status ${state.toLowerCase()}">${state}</span></td><td><button class="view-order" data-order="${escape(order.id)}" aria-label="Ver pedido ${escape(order.id)}">${icon('arrow-up-right')}</button></td></tr>`;
+        done = order.lines.reduce((n, line) => n + line.delivered, 0),
+        total = order.lines.reduce((n, line) => n + line.quantity, 0),
+        late = overdue(order);
+      const text = state === 'Parcial' ? `${done} de ${total}` : state === 'Pendiente' ? `Nada de ${total}` : state;
+      return `<tr class="is-${state.toLowerCase()}"><td><button class="view-order" data-order="${escape(order.id)}" aria-label="Ver pedido ${escape(order.id)}, ${escape(order.customer)}">${escape(order.customer)}</button><small>${escape(order.id)}, ${escape(order.region)}</small></td><td><span class="amount-done">${text}</span><div class="mini-progress"><i style="width:${total ? (done / total) * 100 : 0}%"></i></div></td><td class="${late ? 'late' : ''}">${escape(date(order.due))}${late ? '<small>Atrasado</small>' : ''}</td><td class="numeric">${escape(money(value.total))}</td></tr>`;
     })
     .join('');
   $('#empty').hidden = !!list.length;
@@ -199,7 +235,7 @@ function render() {
   $('#export-button').disabled = !list.length;
   $('#sort-order').innerHTML =
     `Pedido ${icon(sort === 'id-asc' ? 'arrow-up' : sort === 'id-desc' ? 'arrow-down' : 'sort')}`;
-  $('#sort-value').innerHTML = `Valor neto ${icon(sort === 'value-desc' ? 'arrow-down' : 'sort')}`;
+  $('#sort-value').innerHTML = `Total ${icon(sort === 'value-desc' ? 'arrow-down' : 'sort')}`;
   $('#sort-order')
     .closest('th')
     .setAttribute(
@@ -216,15 +252,16 @@ function openDetail(id) {
   selectedId = id;
   const value = amounts(order);
   $('#detail-content').innerHTML =
-    `<h2 id="detail-title">${escape(order.id)}</h2><p class="subtitle">${escape(order.customer)} · ${escape(order.region)}</p><span class="status ${status(order).toLowerCase()}">${status(order)}</span><div class="detail-info"><div><small>Fecha de alta</small><strong>${date(order.date)}</strong></div><div><small>Compromiso</small><strong>${date(order.due)}</strong></div><div><small>Valor neto</small><strong>${money(value.total)}</strong></div></div><p class="subtitle">Registrá la cantidad acumulada entregada por material. Los importes se recalculan al guardar.</p><form id="delivery-form"><div class="detail-lines">${order.lines.map((line, index) => `<div class="detail-line"><div><p>${escape(line.description)}</p><small>${escape(line.sku)} · ${line.quantity} un. × ${money(line.unitPriceCents)}</small></div><label>Entregado de ${line.quantity}<input aria-label="Entrega acumulada ${escape(line.sku)}" name="delivery-${index}" type="number" min="0" max="${line.quantity}" step="1" required value="${line.delivered}" ${order.cancelled ? 'disabled' : ''}></label></div>`).join('')}</div><p id="detail-error" role="alert" class="error" hidden></p><div class="detail-actions"><button type="button" class="quiet" id="cancel-order">${order.cancelled ? 'Reactivar pedido' : 'Cancelar pedido'}</button><button class="button primary" ${order.cancelled ? 'disabled' : ''}>Guardar entrega</button></div></form>`;
+    `<h2 id="detail-title">${escape(order.id)}</h2><p class="subtitle">${escape(order.customer)}, ${escape(order.region)}</p><span class="status ${status(order).toLowerCase()}">${status(order)}</span><div class="detail-info"><div><small>Lo pidieron el</small><strong>${date(order.date)}</strong></div><div><small>Para el</small><strong>${date(order.due)}</strong></div><div><small>Total sin IVA</small><strong>${money(value.total)}</strong></div></div><p class="subtitle">Poné cuánto llevás entregado de cada cosa, en total.</p><form id="delivery-form"><div class="detail-lines">${order.lines.map((line, index) => `<div class="detail-line"><div><p>${escape(line.description)}</p><small>${escape(line.sku)}, ${line.quantity} un. × ${money(line.unitPriceCents)}</small></div><label>Entregaste, de ${line.quantity}<input aria-label="Entrega acumulada ${escape(line.sku)}" name="delivery-${index}" type="number" min="0" max="${line.quantity}" step="1" required value="${line.delivered}" ${order.cancelled ? 'disabled' : ''}></label></div>`).join('')}</div><p id="detail-error" role="alert" class="error" hidden></p><div class="detail-actions"><button type="button" class="quiet" id="cancel-order">${order.cancelled ? 'Reactivar pedido' : 'Cancelar pedido'}</button><button class="button primary" ${order.cancelled ? 'disabled' : ''}>Guardar entrega</button></div></form>`;
   enhanceDeliveryControls($('#detail-content'));
   if (!$('#detail').open) {
     $('#detail').showModal();
+    play('paper');
     document.documentElement.style.overflow = 'hidden';
   }
 }
 $('#orders-body').addEventListener('click', (event) => {
-  const button = event.target.closest('[data-order]');
+  const button = event.target.closest('tr')?.querySelector('[data-order]');
   if (button) openDetail(button.dataset.order);
 });
 $('#detail-content').addEventListener('submit', (event) => {
@@ -239,7 +276,8 @@ $('#detail-content').addEventListener('submit', (event) => {
     persist();
     render();
     $('#detail').close();
-    toast('Entrega registrada. Los indicadores están actualizados.');
+    play('stamp');
+    toast('Listo, entrega guardada.');
   } catch (error) {
     $('#detail-error').hidden = false;
     $('#detail-error').textContent = error.message;
@@ -254,7 +292,7 @@ $('#detail-content').addEventListener('click', (event) => {
   render();
   openDetail(selectedId);
   $('#cancel-order').focus({ preventScroll: true });
-  toast('Estado del pedido actualizado.');
+  toast('Listo, pedido actualizado.');
 });
 $('#close-detail').addEventListener('click', () => $('#detail').close());
 function restoreDetailFocus() {
@@ -331,7 +369,7 @@ function download(contents, name) {
 }
 $('#export-button').addEventListener('click', () => {
   download(exportOrders(visibleOrders()), 'folio-pedidos.csv');
-  toast('Se exportó la selección actual.');
+  toast('Listo, se descargaron los pedidos que estás viendo.');
 });
 $('#import-button').addEventListener('click', () => $('#file').click());
 $('#file').addEventListener('change', async (event) => {
@@ -366,7 +404,7 @@ $('#reset-button').addEventListener('click', () => {
   populateRegions();
   persist();
   render();
-  toast('Ejemplo restaurado.');
+  toast('Volviste al ejemplo.');
 });
 populateRegions();
 render();

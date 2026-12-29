@@ -25,8 +25,8 @@ export function createOrderBoard(openDetail) {
   switcher.setAttribute('role', 'group');
   switcher.setAttribute('aria-label', 'Vista de pedidos');
   switcher.innerHTML =
-    '<button type="button" data-order-view="board" aria-pressed="true">Por estado</button><button type="button" data-order-view="list" aria-pressed="false">Lista</button>';
-  panel.querySelector('.orders-heading').append(switcher);
+    '<button type="button" data-order-view="board" aria-pressed="true">Tablero</button><button type="button" data-order-view="list" aria-pressed="false">Lista</button>';
+  panel.querySelector('.page-actions').prepend(switcher);
   const shortcuts = document.createElement('div');
   shortcuts.className = 'status-shortcuts';
   shortcuts.setAttribute('role', 'group');
@@ -36,6 +36,7 @@ export function createOrderBoard(openDetail) {
     ['Pendiente', 'Pendientes'],
     ['Parcial', 'Parciales'],
     ['Entregado', 'Entregados'],
+    ['Cancelado', 'Cancelados'],
   ].forEach(([value, label]) => {
     const button = document.createElement('button');
     button.type = 'button';
@@ -95,8 +96,40 @@ export function createOrderBoard(openDetail) {
     element.textContent = value;
     return element;
   }
+  // Cada remito viaja desde donde estaba hasta su columna nueva
+  function positions() {
+    return new Map(
+      [...board.querySelectorAll('[data-order]')].map((card) => [
+        card.dataset.order,
+        { rect: card.getBoundingClientRect(), state: card.closest('.board-column').className },
+      ]),
+    );
+  }
+  function travel(before) {
+    if (!before.size || board.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    board.querySelectorAll('[data-order]').forEach((card) => {
+      const old = before.get(card.dataset.order);
+      if (!old) return;
+      const now = card.getBoundingClientRect();
+      const x = old.rect.left - now.left;
+      const y = old.rect.top - now.top;
+      if (!x && !y) return;
+      const moved = old.state !== card.closest('.board-column').className;
+      card.animate(
+        moved
+          ? [
+              { transform: `translate(${x}px, ${y}px)`, zIndex: 5 },
+              { transform: `translate(${x / 2}px, ${y / 2 - 40}px) rotate(4deg)`, zIndex: 5, offset: 0.5 },
+              { transform: 'none', zIndex: 5 },
+            ]
+          : [{ transform: `translate(${x}px, ${y}px)` }, { transform: 'none' }],
+        { duration: moved ? 750 : 380, easing: 'cubic-bezier(.16, 1, .3, 1)' },
+      );
+    });
+  }
   applyView();
   return function renderBoard(orders) {
+    const before = positions();
     const fragment = document.createDocumentFragment();
     ['Pendiente', 'Parcial', 'Entregado', 'Cancelado'].forEach((state) => {
       const matches = orders.filter((order) => status(order) === state);
@@ -119,11 +152,11 @@ export function createOrderBoard(openDetail) {
         const top = document.createElement('span');
         top.className = 'order-card-top';
         top.append(
-          text('strong', '', order.id),
+          text('span', '', order.id),
           text(
             'span',
             overdue(order) ? 'order-due is-overdue' : 'order-due',
-            order.due.slice(8) + '/' + order.due.slice(5, 7),
+            (overdue(order) ? 'Atrasado, ' : 'Para el ') + Number(order.due.slice(8)) + '/' + Number(order.due.slice(5, 7)),
           ),
         );
         button.append(
@@ -131,7 +164,7 @@ export function createOrderBoard(openDetail) {
           text('span', 'order-customer', order.customer),
           text('span', 'order-region', order.region),
           text('span', 'order-amount', money(value.total)),
-          text('span', 'order-quantity', `${delivered} de ${quantity} unidades entregadas`),
+          text('span', 'order-quantity', state === 'Entregado' ? 'Entregado' : state === 'Pendiente' ? `Faltan los ${quantity}` : `${delivered} de ${quantity}`),
         );
         const track = document.createElement('span');
         track.className = 'order-track';
@@ -141,10 +174,11 @@ export function createOrderBoard(openDetail) {
         button.append(track);
         cards.append(button);
       });
-      if (!matches.length) cards.append(text('p', 'board-empty', 'Sin pedidos en este estado.'));
+      if (!matches.length) cards.append(text('p', 'board-empty', 'No hay ninguno.'));
       column.append(cards);
       fragment.append(column);
     });
     board.replaceChildren(fragment);
+    travel(before);
   };
 }

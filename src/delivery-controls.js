@@ -14,8 +14,8 @@ export function enhanceDeliveryControls(container) {
         maximum = Number(input.max);
       output.textContent =
         Number.isInteger(value) && value >= 0 && value <= maximum
-          ? `${value} entregadas · ${maximum - value} pendientes. Se aplica al guardar.`
-          : 'Ingresá una cantidad entera dentro del pedido.';
+          ? `Te quedan ${maximum - value} por entregar.`
+          : 'Poné un número entero que no pase lo pedido.';
       controls.querySelectorAll('button').forEach((button) => {
         button.disabled = Number.isFinite(value) && value >= maximum;
       });
